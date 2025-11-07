@@ -2,12 +2,12 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import get_settings
 from app.core.database import engine, Base
-from app.api import health, items, cache_demo
+from app.api import health, items, cache_demo, rate_limit, distributed_rate_limit
 
 settings = get_settings()
 
-# Create database tables
-Base.metadata.create_all(bind=engine)
+# # Create database tables
+# Base.metadata.create_all(bind=engine)
 
 # Create FastAPI app
 app = FastAPI(
@@ -31,6 +31,8 @@ app.add_middleware(
 app.include_router(health.router, tags=["health"])
 app.include_router(items.router, prefix="/api/v1", tags=["items"])
 app.include_router(cache_demo.router, prefix="/api/v1", tags=["cache"])
+app.include_router(rate_limit.router, prefix="/api/v1", tags=["rate-limit"])
+app.include_router(distributed_rate_limit.router, prefix="/api/v1", tags=["distributed-rate-limit"])
 
 
 @app.get("/")
@@ -42,7 +44,6 @@ async def root():
         "docs": "/docs",
         "health": "/health"
     }
-
 
 if __name__ == "__main__":
     import uvicorn

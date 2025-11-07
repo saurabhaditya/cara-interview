@@ -1,0 +1,113 @@
+version: '3.8'
+
+services:
+  # Instance 1 of the app
+  app1:
+    build: .
+    container_name: cara-app-1
+    ports:
+      - "8001:8000"
+    environment:
+      DATABASE_URL: postgresql://cara_user:cara_pass@postgres:5432/cara_db
+      REDIS_URL: redis://redis:6379
+      MEMCACHED_HOST: memcached
+      MEMCACHED_PORT: 11211
+      INSTANCE_ID: "1"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      memcached:
+        condition: service_started
+    volumes:
+      - .:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  # Instance 2 of the app
+  app2:
+    build: .
+    container_name: cara-app-2
+    ports:
+      - "8002:8000"
+    environment:
+      DATABASE_URL: postgresql://cara_user:cara_pass@postgres:5432/cara_db
+      REDIS_URL: redis://redis:6379
+      MEMCACHED_HOST: memcached
+      MEMCACHED_PORT: 11211
+      INSTANCE_ID: "2"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      memcached:
+        condition: service_started
+    volumes:
+      - .:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  # Instance 3 of the app
+  app3:
+    build: .
+    container_name: cara-app-3
+    ports:
+      - "8003:8000"
+    environment:
+      DATABASE_URL: postgresql://cara_user:cara_pass@postgres:5432/cara_db
+      REDIS_URL: redis://redis:6379
+      MEMCACHED_HOST: memcached
+      MEMCACHED_PORT: 11211
+      INSTANCE_ID: "3"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      memcached:
+        condition: service_started
+    volumes:
+      - .:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: cara-postgres-multi
+    environment:
+      POSTGRES_USER: cara_user
+      POSTGRES_PASSWORD: cara_pass
+      POSTGRES_DB: cara_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data_multi:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cara_user -d cara_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: cara-redis-multi
+    ports:
+      - "6380:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data_multi:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  memcached:
+    image: memcached:1.6-alpine
+    container_name: cara-memcached-multi
+    ports:
+      - "11212:11211"
+    command: memcached -m 64
+
+volumes:
+  postgres_data_multi:
+  redis_data_multi:
